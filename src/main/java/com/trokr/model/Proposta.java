@@ -1,8 +1,6 @@
 package com.trokr.model;
 
-import com.trokr.model.state.Proposta.EstadoProposta;
 import com.trokr.model.state.Proposta.*;
-import com.trokr.model.state.ContraProposta.EstadoContraProposta;
 import com.trokr.model.state.ContraProposta.*;
 
 import jakarta.persistence.*;
@@ -67,7 +65,7 @@ public class Proposta {
     // (EnumType.STRING), por exemplo "RASCUNHO" ou "ATIVA".
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private Status status;
+    private StatusProposta status;
 
     // Esses dois campos abaixo são o "objeto de comportamento" do estado
     // atual — eles sabem O QUE FAZER quando a proposta avança, recusa, etc.
@@ -82,7 +80,7 @@ public class Proposta {
 
     // Construtor: toda proposta nova começa como RASCUNHO.
     public Proposta() {
-        this.status = Status.RASCUNHO;
+        this.status = StatusProposta.RASCUNHO;
         this.estadoAtual = new EstadoRascunho();
     }
 
@@ -146,7 +144,7 @@ public class Proposta {
     // Troca o estado da proposta ORIGINAL para um novo estado.
     // Faz TRÊS coisas juntas, sempre: registra no histórico, atualiza o
     // objeto de comportamento (estadoAtual) e atualiza o status salvo.
-    public void mudarEstadoPara(EstadoProposta novoEstado, Status novoStatus) {
+    public void mudarEstadoPara(EstadoProposta novoEstado, StatusProposta novoStatus) {
         registrarHistorico(novoStatus);
         this.estadoAtual = novoEstado;
         this.status = novoStatus;
@@ -155,7 +153,7 @@ public class Proposta {
     // Mesma ideia, só que pra quando a proposta é uma CONTRAPROPOSTA.
     // O Java escolhe automaticamente qual dos dois métodos usar, olhando
     // o tipo do primeiro parâmetro que foi passado.
-    public void mudarEstadoPara(EstadoContraProposta novoEstado, Status novoStatus) {
+    public void mudarEstadoPara(EstadoContraProposta novoEstado, StatusProposta novoStatus) {
         registrarHistorico(novoStatus);
         this.estadoContra = novoEstado;
         this.status = novoStatus;
@@ -163,7 +161,7 @@ public class Proposta {
 
     // Cria um novo registro de Historico toda vez que o status muda,
     // guardando qual era o status antes e qual é o novo.
-    private void registrarHistorico(Status novoStatus) {
+    private void registrarHistorico(StatusProposta novoStatus) {
         Historico registro = new Historico();
         registro.setProposta(this);
         registro.setStatusAnterior(this.status);
@@ -171,44 +169,66 @@ public class Proposta {
         registro.registrar();
         this.historico.add(registro);
     }
+    
+    // Métodos que mudam o estado da proposta. Eles chamam o objeto de
+    // comportamento certo (estadoAtual ou estadoContra) pra fazer o trabalho
+    // de mudar o estado. Se a mudança não for permitida, o objeto de
+    // comportamento lança uma exceção e a mudança não acontece.
 
-    // --- Os cinco métodos abaixo são a "porta de entrada" pra mudar o
-    // estado da proposta de fora da classe (ex: lá do Controller).
-    // Cada um verifica se é contraproposta ou não, e manda a ação pro
-    // objeto de estado certo, que decide o que fazer. ---
-
-    public void avancar() {
+    public void irParaRascunho() {
         if (isContraproposta())
-            this.estadoContra.avancar(this);
+            this.estadoContra.irParaRascunho(this);
         else
-            this.estadoAtual.avancar(this);
+            this.estadoAtual.irParaRascunho(this);
     }
 
-    public void recuar() {
+    public void irParaNegociado() {
         if (isContraproposta())
-            this.estadoContra.recuar(this);
+            this.estadoContra.irParaNegociado(this);
         else
-            this.estadoAtual.recuar(this);
+            this.estadoAtual.irParaNegociado(this);
     }
 
-    public void cancelar() {
+    public void irParaFinalizado() {
         if (isContraproposta())
-            this.estadoContra.cancelar(this);
+            this.estadoContra.irParaFinalizado(this);
         else
-            this.estadoAtual.cancelar(this);
+            this.estadoAtual.irParaFinalizado(this);
     }
 
-    public void finalizar() {
+    public void irParaCancelado() {
         if (isContraproposta())
-            this.estadoContra.finalizar(this);
+            this.estadoContra.irParaCancelado(this);
         else
-            this.estadoAtual.finalizar(this);
+            this.estadoAtual.irParaCancelado(this);
     }
 
-    public void recusar() {
+    // Só proposta original
+
+    public void irParaHomologacao() {
         if (isContraproposta())
-            this.estadoContra.recusar(this);
-        else
-            this.estadoAtual.recusar(this);
+            throw new IllegalStateException("Contraproposta não passa por homologação");
+        this.estadoAtual.irParaHomologacao(this);
     }
+
+    public void irParaAtiva() {
+        if (isContraproposta())
+            throw new IllegalStateException("Contraproposta não fica ativa");
+        this.estadoAtual.irParaAtiva(this);
+    }
+
+    // Só contraproposta
+
+    public void irParaEmAnalise() {
+        if (!isContraproposta())
+            throw new IllegalStateException("Proposta original não passa por análise");
+        this.estadoContra.irParaEmAnalise(this);
+    }
+
+    public void irParaRecusado() {
+        if (!isContraproposta())
+            throw new IllegalStateException("Proposta original não pode ser recusada");
+        this.estadoContra.irParaRecusado(this);
+    }
+
 }

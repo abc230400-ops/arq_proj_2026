@@ -1,45 +1,49 @@
 package com.trokr.model.state.Proposta;
 
 import com.trokr.model.Proposta;
-import com.trokr.model.Status;
+import com.trokr.model.StatusProposta;
 
 public class EstadoHomologacao implements EstadoProposta {
 
     @Override
-    public void avancar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoAtiva(), Status.ATIVA);
-
+    public void irParaRascunho(Proposta proposta) {
+        proposta.mudarEstadoPara(new EstadoRascunho(), StatusProposta.RASCUNHO);
     }
 
     @Override
-    public void recuar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoRascunho(), Status.RASCUNHO);
+    public void irParaHomologacao(Proposta proposta) {
+        throw new IllegalStateException("Não permitido, pois a proposta já está em homologação");
     }
 
     @Override
-    public void cancelar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoCancelado(), Status.CANCELADO);
+    public void irParaAtiva(Proposta proposta) {
+        proposta.mudarEstadoPara(new EstadoAtiva(), StatusProposta.ATIVA);
     }
 
-    // @Override
-    // public void contrapropor(Proposta proposta) {
-
-    //     throw new IllegalStateException("Não permitido");
-    // }
-
     @Override
-    public void finalizar(Proposta proposta) {
-
+    public void irParaNegociado(Proposta proposta) {
         throw new IllegalStateException("Não permitido");
     }
 
     @Override
-    public void recusar(Proposta proposta) {
-
+    public void irParaFinalizado(Proposta proposta) {
         throw new IllegalStateException("Não permitido");
+    }
+
+    @Override
+    public void irParaCancelado(Proposta proposta) {
+        proposta.mudarEstadoPara(new EstadoCancelado(), StatusProposta.CANCELADO);
+    }
+
+    @Override
+    public boolean isPodeMudar() {
+        return true;
+
+    }
+
+    @Override
+    public StatusProposta getStatus() {
+        return StatusProposta.HOMOLOGACAO;
     }
 
 }

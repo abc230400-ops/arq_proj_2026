@@ -1,34 +1,48 @@
 package com.trokr.model.state.ContraProposta;
 
 import com.trokr.model.Proposta;
-import com.trokr.model.Status;
+import com.trokr.model.StatusProposta;
 
 public class EstadoRascunhoContra implements EstadoContraProposta {
 
+@Override 
+    public void irParaRascunho(Proposta contraproposta) {
+        throw new IllegalStateException("Não permitido, pois a contraproposta já está em rascunho");
+    }
+
     @Override
-    public void avancar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoEmAnalise(), Status.EM_ANALISE);
+    public void irParaEmAnalise(Proposta contraproposta) {
+        contraproposta.mudarEstadoPara(new EstadoEmAnalise(), StatusProposta.EM_ANALISE);
     }
 
-    public void recuar(Proposta proposta) {
-
-      throw new IllegalStateException("Não permitido");
-    }
-
-    public void cancelar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoCanceladoContra(), Status.CANCELADO_CONTRA);
-    }
-
-    public void finalizar(Proposta proposta) {
-
+    @Override
+    public void irParaNegociado(Proposta contraproposta) {
         throw new IllegalStateException("Não permitido");
     }
 
-    public void recusar(Proposta proposta) {
+    @Override
+    public void irParaFinalizado(Proposta contraproposta) {
+        throw new IllegalStateException("Não permitido");
+    }
 
-        proposta.mudarEstadoPara(new EstadoRecusado(), Status.RECUSADO);
+    @Override
+    public void irParaRecusado(Proposta contraproposta) {
+        throw new IllegalStateException("Não permitido");
+    }
+
+    @Override
+    public void irParaCancelado(Proposta contraproposta) {
+        contraproposta.mudarEstadoPara(new EstadoCanceladoContra(), StatusProposta.CANCELADO_CONTRA);
+    }
+
+    @Override
+    public boolean isPodeMudar() {
+        return true;
+    }
+
+    @Override
+    public StatusProposta getStatus() {
+        return StatusProposta.RASCUNHO_CONTRA;
     }
 
 }

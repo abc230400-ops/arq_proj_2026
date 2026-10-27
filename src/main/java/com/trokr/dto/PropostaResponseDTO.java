@@ -1,12 +1,12 @@
 package com.trokr.dto;
 
 import com.trokr.model.Proposta;
-import com.trokr.model.Status;
+import com.trokr.model.StatusProposta;
 import java.time.LocalDateTime;
 
 public record PropostaResponseDTO(
         Long id,
-        Status status,
+        StatusProposta status,
         Long itemId,
         String itemNome,
         Long usuarioId,

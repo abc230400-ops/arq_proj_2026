@@ -1,33 +1,48 @@
 package com.trokr.model.state.ContraProposta;
 
 import com.trokr.model.Proposta;
-import com.trokr.model.Status;
+import com.trokr.model.StatusProposta;
 
 public class EstadoFinalizadoContra implements EstadoContraProposta {
 
-    public void avancar(Proposta proposta) {
-
-        throw new IllegalStateException("Não permitido");
-    }
-
-    public void recuar(Proposta proposta) {
-
-        throw new IllegalStateException("Não permitido");
-    }
-
-    public void cancelar(Proposta proposta) {
-
-        throw new IllegalStateException("Não permitido");
-    }
-
-    public void finalizar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoFinalizadoContra(), Status.FINALIZADO_CONTRA);
-    }
-
-    public void recusar(Proposta proposta) {
-
-        throw new IllegalStateException("Não permitido");
-    }
+  @Override 
+    public void irParaRascunho(Proposta contraproposta) {
+          throw new IllegalStateException("Não permitido");
+     }
+    
+     @Override
+     public void irParaEmAnalise(Proposta contraproposta) {
+          throw new IllegalStateException("Não permitido");
+     }
+    
+     @Override
+     public void irParaNegociado(Proposta contraproposta) {
+          throw new IllegalStateException("Não permitido");
+     }
+    
+     @Override
+     public void irParaFinalizado(Proposta contraproposta) {
+          throw new IllegalStateException("Não permitido, pois a contraproposta já está finalizada");
+     }
+    
+     @Override
+     public void irParaRecusado(Proposta contraproposta) {
+          throw new IllegalStateException("Não permitido");
+     }
+    
+     @Override
+     public void irParaCancelado(Proposta contraproposta) {
+         throw new IllegalStateException("Não permitido");
+     }
+         
+     @Override
+     public boolean isPodeMudar() {
+          return false;
+     }
+    
+     @Override
+     public StatusProposta getStatus() {
+          return StatusProposta.FINALIZADO_CONTRA;
+     }
 
 }

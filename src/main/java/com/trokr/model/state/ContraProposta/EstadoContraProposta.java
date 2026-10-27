@@ -1,17 +1,23 @@
 package com.trokr.model.state.ContraProposta;
 
 import com.trokr.model.Proposta;
+import com.trokr.model.StatusProposta;
 
 public interface EstadoContraProposta {
 
-    public void avancar(Proposta proposta);
+    void irParaRascunho(Proposta contraproposta);
 
-    public void recuar(Proposta proposta);
+    void irParaEmAnalise(Proposta contraproposta);
 
-    public void cancelar(Proposta proposta);
+    void irParaNegociado(Proposta contraproposta);
 
-    public void finalizar(Proposta proposta);
+    void irParaFinalizado(Proposta contraproposta);
 
-    public void recusar(Proposta proposta);
+    void irParaRecusado(Proposta contraproposta);
 
+    void irParaCancelado(Proposta contraproposta);
+
+    boolean isPodeMudar();
+
+    StatusProposta getStatus();
 }

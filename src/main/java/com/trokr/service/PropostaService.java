@@ -3,7 +3,7 @@ package com.trokr.service;
 import com.trokr.exception.ResourceNotFoundException;
 import com.trokr.model.Item;
 import com.trokr.model.Proposta;
-import com.trokr.model.Status;
+import com.trokr.model.StatusProposta;
 import com.trokr.model.Usuario;
 import com.trokr.model.state.ContraProposta.EstadoRascunhoContra;
 import com.trokr.repository.PropostaRepository;
@@ -15,7 +15,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import com.trokr.event.TrocaConcluidaEvent;
-
 
 @Service
 @RequiredArgsConstructor
@@ -46,7 +45,7 @@ public class PropostaService {
         if (propostaAnteriorId != null) {
             Proposta anterior = buscarPorId(propostaAnteriorId);
             proposta.setPropostaAnterior(anterior);
-            proposta.setStatus(Status.RASCUNHO_CONTRA);
+            proposta.setStatus(StatusProposta.RASCUNHO_CONTRA);
             proposta.setEstadoContra(new EstadoRascunhoContra());
             proposta.setEstadoAtual(null);
         }
@@ -54,28 +53,51 @@ public class PropostaService {
         return propostaRepository.save(proposta);
     }
 
-    public Proposta avancar(Long id) {
+    public Proposta irParaRascunho(Long id) {
         Proposta proposta = buscarPorId(id);
-        proposta.avancar();
+        proposta.irParaRascunho();
         return propostaRepository.save(proposta);
     }
 
-    public Proposta recuar(Long id) {
+    public Proposta irParaHomologacao(Long id) {
         Proposta proposta = buscarPorId(id);
-        proposta.recuar();
+        proposta.irParaHomologacao();
         return propostaRepository.save(proposta);
     }
 
-    public Proposta cancelar(Long id) {
+    public Proposta irParaAtiva(Long id) {
         Proposta proposta = buscarPorId(id);
-        proposta.cancelar();
+        proposta.irParaAtiva();
         return propostaRepository.save(proposta);
     }
 
-    
-    public Proposta finalizar(Long id) {
+    public Proposta irParaEmAnalise(Long id) {
         Proposta proposta = buscarPorId(id);
-        proposta.finalizar();
+        proposta.irParaEmAnalise();
+        return propostaRepository.save(proposta);
+    }
+
+    public Proposta irParaNegociado(Long id) {
+        Proposta proposta = buscarPorId(id);
+        proposta.irParaNegociado();
+        return propostaRepository.save(proposta);
+    }
+
+    public Proposta irParaRecusado(Long id) {
+        Proposta proposta = buscarPorId(id);
+        proposta.irParaRecusado();
+        return propostaRepository.save(proposta);
+    }
+
+    public Proposta irParaCancelado(Long id) {
+        Proposta proposta = buscarPorId(id);
+        proposta.irParaCancelado();
+        return propostaRepository.save(proposta);
+    }
+
+    public Proposta irParaFinalizado(Long id) {
+        Proposta proposta = buscarPorId(id);
+        proposta.irParaFinalizado();
         Proposta salva = propostaRepository.save(proposta);
 
         if (proposta.isContraproposta()) {
@@ -98,17 +120,11 @@ public class PropostaService {
 
         for (Proposta concorrente : concorrentes) {
             if (!concorrente.getId().equals(aceita.getId())
-                    && concorrente.getStatus() != Status.RECUSADO
-                    && concorrente.getStatus() != Status.CANCELADO_CONTRA) {
-                concorrente.recusar();
+                    && concorrente.getStatus() != StatusProposta.RECUSADO
+                    && concorrente.getStatus() != StatusProposta.CANCELADO_CONTRA) {
+                concorrente.irParaRecusado();
                 propostaRepository.save(concorrente);
             }
         }
-    }
-
-    public Proposta recusar(Long id) {
-        Proposta proposta = buscarPorId(id);
-        proposta.recusar();
-        return propostaRepository.save(proposta);
     }
 }

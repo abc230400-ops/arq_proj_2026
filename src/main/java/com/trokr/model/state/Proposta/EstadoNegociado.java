@@ -1,41 +1,47 @@
 package com.trokr.model.state.Proposta;
 
 import com.trokr.model.Proposta;
-import com.trokr.model.Status;
+import com.trokr.model.StatusProposta;
 
 public class EstadoNegociado implements EstadoProposta {
 
     @Override
-    public void avancar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoFinalizado(), Status.FINALIZADO);
-
-    }
-
-    @Override
-    public void recuar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoAtiva(), Status.ATIVA);
-
-    }
-
-    @Override
-    public void cancelar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoCancelado(), Status.CANCELADO);
-    }
-
-    @Override
-    public void finalizar(Proposta proposta) {
-
+    public void irParaRascunho(Proposta proposta) {
         throw new IllegalStateException("Não permitido");
     }
 
     @Override
-    public void recusar(Proposta proposta) {
-
+    public void irParaHomologacao(Proposta proposta) {
         throw new IllegalStateException("Não permitido");
-
     }
 
+    @Override
+    public void irParaAtiva(Proposta proposta) {
+        proposta.mudarEstadoPara(new EstadoAtiva(), StatusProposta.ATIVA);
+    }
+
+    @Override
+    public void irParaNegociado(Proposta proposta) {
+        throw new IllegalStateException("Não permitido, pois a proposta já está em negociado");
+    }
+
+    @Override
+    public void irParaFinalizado(Proposta proposta) {
+        proposta.mudarEstadoPara(new EstadoFinalizado(), StatusProposta.FINALIZADO);
+    }
+
+    @Override
+    public void irParaCancelado(Proposta proposta) {
+        throw new IllegalStateException("Não permitido");
+    }
+
+    @Override
+    public boolean isPodeMudar() {
+        return true;
+    }
+
+    @Override
+    public StatusProposta getStatus() {
+        return StatusProposta.NEGOCIADO;
+    }
 }

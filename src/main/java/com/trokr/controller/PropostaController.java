@@ -42,29 +42,44 @@ public class PropostaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(PropostaResponseDTO.fromEntity(salva));
     }
 
-    @PatchMapping("/{id}/avancar")
-    public PropostaResponseDTO avancar(@PathVariable Long id) {
-        return PropostaResponseDTO.fromEntity(propostaService.avancar(id));
+    @PatchMapping("/{id}/rascunho")
+    public PropostaResponseDTO irParaRascunho(@PathVariable Long id) {
+        return PropostaResponseDTO.fromEntity(propostaService.irParaRascunho(id));
     }
 
-    @PatchMapping("/{id}/recuar")
-    public PropostaResponseDTO recuar(@PathVariable Long id) {
-        return PropostaResponseDTO.fromEntity(propostaService.recuar(id));
+    @PatchMapping("/{id}/homologacao")
+    public PropostaResponseDTO irParaHomologacao(@PathVariable Long id) {
+        return PropostaResponseDTO.fromEntity(propostaService.irParaHomologacao(id));
     }
 
-    @PatchMapping("/{id}/cancelar")
-    public PropostaResponseDTO cancelar(@PathVariable Long id) {
-        return PropostaResponseDTO.fromEntity(propostaService.cancelar(id));
+    @PatchMapping("/{id}/ativa")
+    public PropostaResponseDTO irParaAtiva(@PathVariable Long id) {
+        return PropostaResponseDTO.fromEntity(propostaService.irParaAtiva(id));
     }
 
-    @PatchMapping("/{id}/finalizar")
-    public PropostaResponseDTO finalizar(@PathVariable Long id) {
-        return PropostaResponseDTO.fromEntity(propostaService.finalizar(id));
+    @PatchMapping("/{id}/em-analise")
+    public PropostaResponseDTO irParaEmAnalise(@PathVariable Long id) {
+        return PropostaResponseDTO.fromEntity(propostaService.irParaEmAnalise(id));
     }
 
-    @PatchMapping("/{id}/recusar")
-    public PropostaResponseDTO recusar(@PathVariable Long id) {
-        return PropostaResponseDTO.fromEntity(propostaService.recusar(id));
+    @PatchMapping("/{id}/negociado")
+    public PropostaResponseDTO irParaNegociado(@PathVariable Long id) {
+        return PropostaResponseDTO.fromEntity(propostaService.irParaNegociado(id));
+    }
+
+    @PatchMapping("/{id}/recusado")
+    public PropostaResponseDTO irParaRecusado(@PathVariable Long id) {
+        return PropostaResponseDTO.fromEntity(propostaService.irParaRecusado(id));
+    }
+
+    @PatchMapping("/{id}/cancelado")
+    public PropostaResponseDTO irParaCancelado(@PathVariable Long id) {
+        return PropostaResponseDTO.fromEntity(propostaService.irParaCancelado(id));
+    }
+
+    @PatchMapping("/{id}/finalizado")
+    public PropostaResponseDTO irParaFinalizado(@PathVariable Long id) {
+        return PropostaResponseDTO.fromEntity(propostaService.irParaFinalizado(id));
     }
 
 }

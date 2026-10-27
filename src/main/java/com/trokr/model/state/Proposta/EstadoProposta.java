@@ -1,16 +1,23 @@
 package com.trokr.model.state.Proposta;
 
 import com.trokr.model.Proposta;
+import com.trokr.model.StatusProposta;
 
-public interface EstadoProposta{
+public interface EstadoProposta {
 
-void avancar(Proposta proposta);
-void recuar(Proposta proposta);
-void cancelar(Proposta proposta);
+    void irParaRascunho(Proposta proposta);
 
-// void contrapropor(Proposta proposta);
-void finalizar(Proposta proposta);
-void recusar(Proposta proposta);
-//pensar nas assinaturas que cada metodo terá e ai escrever e depois passar pros estados
+    void irParaHomologacao(Proposta proposta);
 
+    void irParaAtiva(Proposta proposta);
+
+    void irParaNegociado(Proposta proposta);
+
+    void irParaFinalizado(Proposta proposta);
+
+    void irParaCancelado(Proposta proposta);
+
+    boolean isPodeMudar();
+
+    StatusProposta getStatus();
 }

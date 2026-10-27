@@ -1,38 +1,47 @@
 package com.trokr.model.state.Proposta;
 
 import com.trokr.model.Proposta;
-import com.trokr.model.Status;
+import com.trokr.model.StatusProposta;
 
-public class EstadoRascunho implements EstadoProposta{
-    //implementar as assinaturas na interface
+public class EstadoRascunho implements EstadoProposta {
+
     @Override
-    public void avancar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoHomologacao(), Status.HOMOLOGACAO);
+    public void irParaRascunho(Proposta proposta) {
+        throw new IllegalStateException("Proposta já está em rascunho");
     }
 
     @Override
-    public void recuar(Proposta proposta) {
-        
+    public void irParaHomologacao(Proposta proposta) {
+        proposta.mudarEstadoPara(new EstadoHomologacao(), StatusProposta.HOMOLOGACAO);
+    }
+
+    @Override
+    public void irParaAtiva(Proposta proposta) {
         throw new IllegalStateException("Não permitido");
     }
 
     @Override
-    public void cancelar(Proposta proposta) {
-        
-        proposta.mudarEstadoPara(new EstadoCancelado(), Status.CANCELADO);
-    }
-   
-    @Override
-    public void finalizar(Proposta proposta) {
-        
+    public void irParaNegociado(Proposta proposta) {
         throw new IllegalStateException("Não permitido");
     }
 
     @Override
-    public void recusar(Proposta proposta) {
-        
+    public void irParaFinalizado(Proposta proposta) {
         throw new IllegalStateException("Não permitido");
     }
-    
+
+    @Override
+    public void irParaCancelado(Proposta proposta) {
+        proposta.mudarEstadoPara(new EstadoCancelado(), StatusProposta.CANCELADO);
+    }
+
+    @Override
+    public boolean isPodeMudar() {
+        return true;
+    }
+
+    @Override
+    public StatusProposta getStatus() {
+        return StatusProposta.RASCUNHO;
+    }
 }

@@ -1,33 +1,49 @@
 package com.trokr.model.state.ContraProposta;
 
 import com.trokr.model.Proposta;
-import com.trokr.model.Status;
+import com.trokr.model.StatusProposta;
 
 public class EstadoRecusado implements EstadoContraProposta {
 
-    public void avancar(Proposta proposta) {
-
+    @Override
+    public void irParaRascunho(Proposta contraproposta) {
         throw new IllegalStateException("Não permitido");
     }
 
-    public void recuar(Proposta proposta) {
-
+    @Override
+    public void irParaEmAnalise(Proposta contraproposta) {
         throw new IllegalStateException("Não permitido");
     }
 
-    public void cancelar(Proposta proposta) {
-
+    @Override
+    public void irParaNegociado(Proposta contraproposta) {
         throw new IllegalStateException("Não permitido");
     }
 
-    public void finalizar(Proposta proposta) {
-
+    @Override
+    public void irParaFinalizado(Proposta contraproposta) {
         throw new IllegalStateException("Não permitido");
     }
 
-    public void recusar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoRecusado(), Status.RECUSADO);
+    @Override
+    public void irParaRecusado(Proposta contraproposta) {
+        throw new IllegalStateException("Não permitido, pois a contraproposta já está recusada");
     }
+
+    @Override
+    public void irParaCancelado(Proposta contraproposta) {
+        throw new IllegalStateException("Não permitido");
+    }
+
+    @Override
+    public boolean isPodeMudar() {
+        return false;
+    }
+
+    @Override
+    public StatusProposta getStatus() {
+        return StatusProposta.RECUSADO;
+    }
+
     
 }

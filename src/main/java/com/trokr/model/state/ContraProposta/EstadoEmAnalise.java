@@ -1,35 +1,48 @@
 package com.trokr.model.state.ContraProposta;
 
 import com.trokr.model.Proposta;
-import com.trokr.model.Status;
-import com.trokr.model.state.Proposta.EstadoRascunho;
+import com.trokr.model.StatusProposta;
 
 public class EstadoEmAnalise implements EstadoContraProposta {
 
-    public void avancar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoNegociadoContra(), Status.NEGOCIADO_CONTRA); // certo
-
-    }
-
-    public void recuar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoRascunho(), Status.RASCUNHO_CONTRA);
-    }
-
-    public void cancelar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoCanceladoContra(), Status.CANCELADO_CONTRA);
-    }
-
-    public void finalizar(Proposta proposta) {
-
+    @Override
+    public void irParaRascunho(Proposta contraproposta) {
         throw new IllegalStateException("Não permitido");
     }
 
-    public void recusar(Proposta proposta) {
+    @Override
+    public void irParaEmAnalise(Proposta contraproposta) {
+        throw new IllegalStateException("Não permitido, pois a contraproposta já está em análise");
+    }
 
-        proposta.mudarEstadoPara(new EstadoRecusado(), Status.RECUSADO);
+    @Override
+    public void irParaNegociado(Proposta contraproposta) {
+        contraproposta.mudarEstadoPara(new EstadoNegociadoContra(), StatusProposta.NEGOCIADO_CONTRA);
+    }
+
+    @Override
+    public void irParaFinalizado(Proposta contraproposta) {
+        throw new IllegalStateException("Não permitido");
+    }
+
+    @Override
+    public void irParaRecusado(Proposta contraproposta) {
+        contraproposta.mudarEstadoPara(new EstadoRecusado(), StatusProposta.RECUSADO);
+    }
+
+    @Override
+    public void irParaCancelado(Proposta contraproposta) {
+        contraproposta.mudarEstadoPara(new EstadoCanceladoContra(), StatusProposta.CANCELADO_CONTRA);
+    }
+
+    @Override
+    public boolean isPodeMudar() {
+        return true;
+    }
+
+    @Override
+    public StatusProposta getStatus() {
+        return StatusProposta.EM_ANALISE;
     }
 
 }

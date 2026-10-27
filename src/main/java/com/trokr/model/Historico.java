@@ -23,11 +23,11 @@ public class Historico {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private Status statusAnterior;
+    private StatusProposta statusAnterior;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private Status statusNovo;
+    private StatusProposta statusNovo;
 
     @Column(nullable = false)
     private LocalDateTime dataModificacao;

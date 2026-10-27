@@ -1,33 +1,48 @@
 package com.trokr.model.state.ContraProposta;
 
 import com.trokr.model.Proposta;
-import com.trokr.model.Status;
+import com.trokr.model.StatusProposta;
 
 public class EstadoCanceladoContra implements EstadoContraProposta {
 
-    public void avancar(Proposta proposta) {
-
+    @Override
+    public void irParaRascunho(Proposta contraproposta) {
         throw new IllegalStateException("Não permitido");
     }
 
-    public void recuar(Proposta proposta) {
-
+    @Override
+    public void irParaEmAnalise(Proposta contraproposta) {
         throw new IllegalStateException("Não permitido");
     }
 
-    public void cancelar(Proposta proposta) {
-
-        proposta.mudarEstadoPara(new EstadoCanceladoContra(), Status.CANCELADO_CONTRA);
-    }
-
-    public void finalizar(Proposta proposta) {
-
+    @Override
+    public void irParaNegociado(Proposta contraproposta) {
         throw new IllegalStateException("Não permitido");
     }
 
-    public void recusar(Proposta proposta) {
-
+    @Override
+    public void irParaFinalizado(Proposta contraproposta) {
         throw new IllegalStateException("Não permitido");
+    }
+
+    @Override
+    public void irParaRecusado(Proposta contraproposta) {
+        throw new IllegalStateException("Não permitido");
+    }
+
+    @Override
+    public void irParaCancelado(Proposta contraproposta) {
+        throw new IllegalStateException("Não permitido, pois a contraproposta já está cancelada");
+    }
+
+    @Override
+    public boolean isPodeMudar() {
+        return false;
+    }
+
+    @Override
+    public StatusProposta getStatus() {
+        return StatusProposta.CANCELADO_CONTRA;
     }
 
 }
