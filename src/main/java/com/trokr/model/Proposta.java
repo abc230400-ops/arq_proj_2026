@@ -11,89 +11,59 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
-// @Entity diz que essa classe vira uma tabela no banco.
-// @Table diz o nome dela: "propostas".
 @Entity
 @Table(name = "propostas")
-@Getter // Lombok gera automaticamente todos os métodos get (getId, getItem, etc.)
-@Setter // Lombok gera automaticamente todos os métodos set (setId, setItem, etc.)
+@Getter
+@Setter
 public class Proposta {
-
-    // Identificador único de cada proposta no banco (a "chave primária").
-    // GenerationType.IDENTITY = o próprio banco escolhe o próximo número.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Se essa proposta for uma CONTRAPROPOSTA, aqui fica guardada a
-    // proposta original que ela está respondendo. Se for a proposta
-    // original (a primeira), esse campo fica vazio (null).
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "proposta_anterior_id")
+    // parte do banco de dados
+
+    @ManyToOne(fetch = FetchType.LAZY) // se nao tiver uma contraproposta, o campo propostaAnterior será nulo.
+    @JoinColumn(name = "proposta_anterior_id") // proposta_anterior_id é o id da proposta original, quando é feito uma
+                                               // contraproposta.
     private Proposta propostaAnterior;
 
-    // Qual Item está sendo negociado nessa proposta.
-    // "nullable = false" = toda proposta TEM que ter um item.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "item_id", nullable = false)
     private Item item;
 
-    // Qual Usuario criou essa proposta. Serve tanto pra proposta original
-    // (o dono que cria) quanto pra contraproposta (quem contrapropôs).
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
-    // Lista de todas as contrapropostas que foram feitas EM CIMA dessa
-    // proposta. "mappedBy" diz que quem controla essa ligação é o campo
-    // "propostaAnterior" lá em cima.
-    @OneToMany(mappedBy = "propostaAnterior", cascade = CascadeType.ALL)
-    private List<Proposta> contrapropostas = new ArrayList<>();
+    @OneToMany(mappedBy = "propostaAnterior", cascade = CascadeType.ALL) // é um array que armazena toda as
+    private List<Proposta> contrapropostas = new ArrayList<>(); // contrapropostas que foram feitas para a proposta original.
+   
+    @OneToMany(mappedBy = "proposta", cascade = CascadeType.ALL) //aqui guarda em um array o historico da proposta
+    private List<Historico> historico = new ArrayList<>();// cada vez que ela muda de estado, é criado um novo historico.
 
-    // Lista de todo o histórico de mudanças de status dessa proposta.
-    @OneToMany(mappedBy = "proposta", cascade = CascadeType.ALL)
-    private List<Historico> historico = new ArrayList<>();
-
-    // Data em que a proposta foi criada. É preenchida sozinha pelo
-    // Hibernate (@CreationTimestamp) e nunca pode ser alterada depois
-    // (updatable = false).
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime dataCriacao;
 
-    // O status "oficial" da proposta, salvo no banco como texto
-    // (EnumType.STRING), por exemplo "RASCUNHO" ou "ATIVA".
-    @Enumerated(EnumType.STRING)
+    @Enumerated(EnumType.STRING)//responsavel por armazenar o status da proposta no BD
     @Column(nullable = false)
     private StatusProposta status;
 
-    // Esses dois campos abaixo são o "objeto de comportamento" do estado
-    // atual — eles sabem O QUE FAZER quando a proposta avança, recusa, etc.
-    // @Transient = NÃO são salvos no banco (só o "status" acima é salvo).
-    // Só UM dos dois fica preenchido por vez: se for proposta normal, usa
-    // estadoAtual; se for contraproposta, usa estadoContra.
     @Transient
     private EstadoProposta estadoAtual;
 
     @Transient
     private EstadoContraProposta estadoContra;
 
-    // Construtor: toda proposta nova começa como RASCUNHO.
     public Proposta() {
         this.status = StatusProposta.RASCUNHO;
         this.estadoAtual = new EstadoRascunho();
     }
 
-    // Diz se essa proposta é uma contraproposta.
-    // Regra: se ela tem uma "propostaAnterior", é contraproposta.
     public boolean isContraproposta() {
         return this.propostaAnterior != null;
     }
 
-    // Esse método roda SOZINHO toda vez que o Hibernate carrega uma
-    // Proposta do banco de dados. Como "estadoAtual"/"estadoContra" não
-    // são salvos (são @Transient), eles ficam null depois de carregar —
-    // esse método reconstrói o objeto certo, olhando pro "status" salvo.
     @PostLoad
     public void carregarEstado() {
         if (this.status == null)
@@ -108,8 +78,6 @@ public class Proposta {
         }
     }
 
-    // Traduz o status salvo (texto) pro objeto de estado certo,
-    // quando a proposta é a ORIGINAL (não é contraproposta).
     private EstadoProposta carregarEstadoProposta() {
         return switch (this.status) {
             case RASCUNHO -> new EstadoRascunho();
@@ -118,16 +86,11 @@ public class Proposta {
             case NEGOCIADO -> new EstadoNegociado();
             case FINALIZADO -> new EstadoFinalizado();
             case CANCELADO -> new EstadoCancelado();
-            // Se aparecer um status que não devia existir pra proposta
-            // original (por exemplo, um status só de contraproposta),
-            // lança um erro avisando, em vez de deixar passar silencioso.
             default -> throw new IllegalStateException(
                     "Status inválido para proposta original: " + status);
         };
     }
 
-    // Mesma ideia do método acima, só que pros status possíveis de uma
-    // CONTRAPROPOSTA.
     private EstadoContraProposta carregarEstadoContra() {
         return switch (this.status) {
             case RASCUNHO_CONTRA -> new EstadoRascunhoContra();
@@ -141,26 +104,18 @@ public class Proposta {
         };
     }
 
-    // Troca o estado da proposta ORIGINAL para um novo estado.
-    // Faz TRÊS coisas juntas, sempre: registra no histórico, atualiza o
-    // objeto de comportamento (estadoAtual) e atualiza o status salvo.
     public void mudarEstadoPara(EstadoProposta novoEstado, StatusProposta novoStatus) {
         registrarHistorico(novoStatus);
         this.estadoAtual = novoEstado;
         this.status = novoStatus;
     }
 
-    // Mesma ideia, só que pra quando a proposta é uma CONTRAPROPOSTA.
-    // O Java escolhe automaticamente qual dos dois métodos usar, olhando
-    // o tipo do primeiro parâmetro que foi passado.
     public void mudarEstadoPara(EstadoContraProposta novoEstado, StatusProposta novoStatus) {
         registrarHistorico(novoStatus);
         this.estadoContra = novoEstado;
         this.status = novoStatus;
     }
 
-    // Cria um novo registro de Historico toda vez que o status muda,
-    // guardando qual era o status antes e qual é o novo.
     private void registrarHistorico(StatusProposta novoStatus) {
         Historico registro = new Historico();
         registro.setProposta(this);
@@ -169,11 +124,6 @@ public class Proposta {
         registro.registrar();
         this.historico.add(registro);
     }
-    
-    // Métodos que mudam o estado da proposta. Eles chamam o objeto de
-    // comportamento certo (estadoAtual ou estadoContra) pra fazer o trabalho
-    // de mudar o estado. Se a mudança não for permitida, o objeto de
-    // comportamento lança uma exceção e a mudança não acontece.
 
     public void irParaRascunho() {
         if (isContraproposta())
@@ -203,8 +153,6 @@ public class Proposta {
             this.estadoAtual.irParaCancelado(this);
     }
 
-    // Só proposta original
-
     public void irParaHomologacao() {
         if (isContraproposta())
             throw new IllegalStateException("Contraproposta não passa por homologação");
@@ -216,8 +164,6 @@ public class Proposta {
             throw new IllegalStateException("Contraproposta não fica ativa");
         this.estadoAtual.irParaAtiva(this);
     }
-
-    // Só contraproposta
 
     public void irParaEmAnalise() {
         if (!isContraproposta())

@@ -80,6 +80,13 @@ public class PropostaService {
     public Proposta irParaNegociado(Long id) {
         Proposta proposta = buscarPorId(id);
         proposta.irParaNegociado();
+
+        if (proposta.isContraproposta()) {
+            Proposta original = proposta.getPropostaAnterior();
+            original.irParaNegociado();
+            propostaRepository.save(original);
+        }
+
         return propostaRepository.save(proposta);
     }
 
@@ -98,6 +105,11 @@ public class PropostaService {
     public Proposta irParaFinalizado(Long id) {
         Proposta proposta = buscarPorId(id);
         proposta.irParaFinalizado();
+        if (proposta.isContraproposta()) {
+            Proposta original = proposta.getPropostaAnterior();
+            original.irParaFinalizado();
+            propostaRepository.save(original);
+        }
         Proposta salva = propostaRepository.save(proposta);
 
         if (proposta.isContraproposta()) {
