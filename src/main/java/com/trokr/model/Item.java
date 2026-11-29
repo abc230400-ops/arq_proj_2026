@@ -1,21 +1,13 @@
 package com.trokr.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
-import lombok.AllArgsConstructor;
+import java.util.Map;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.CreationTimestamp;
 
 /**
@@ -27,13 +19,16 @@ import org.hibernate.annotations.CreationTimestamp;
  * futura. Também não existe ainda o conceito de "Proposta de Troca" ligando
  * dois itens: cada Item apenas existe e pertence a um usuário por enquanto.
  */
+
 @Entity
 @Table(name = "item")
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "categoria", discriminatorType = DiscriminatorType.STRING)
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
-public class Item {
+@SuperBuilder
+public abstract class Item {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -48,9 +43,6 @@ public class Item {
     @Column(nullable = false)
     private String descricao;
 
-    // Relação unidirecional de propósito: Item conhece seu dono, mas Usuario
-    // não mantém uma coleção de itens. Evita decisões de cascade/fetch que
-    // ainda não fazem sentido discutir nesta fase do curso.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuarioProprietario;
@@ -59,7 +51,14 @@ public class Item {
     @Column(nullable = false, updatable = false)
     private LocalDateTime dataCriacao;
 
-    @Enumerated(EnumType.STRING)
-    private CategoriaItem categoria;
+    public abstract CategoriaItem getCategoria();
 
+    public abstract Map<String, Object> getDetalhes();
+
+    public void copiarDe(Item outro) {
+        this.nome = outro.getNome();
+        this.tipo = outro.getTipo();
+        this.descricao = outro.getDescricao();
+        this.usuarioProprietario = outro.getUsuarioProprietario();
+    }
 }

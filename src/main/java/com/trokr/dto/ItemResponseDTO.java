@@ -3,6 +3,7 @@ package com.trokr.dto;
 import com.trokr.model.CategoriaItem;
 import com.trokr.model.Item;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * Dados de saída de um Item. Os dados do dono são achatados aqui
@@ -17,9 +18,8 @@ public record ItemResponseDTO(
         Long usuarioId,
         String usuarioNome,
         LocalDateTime dataCriacao,
-        CategoriaItem categoria
-
-    ) {
+        CategoriaItem categoria,
+        Map<String, Object> detalhes) {
 
     public static ItemResponseDTO fromEntity(Item item) {
         return new ItemResponseDTO(
@@ -30,8 +30,8 @@ public record ItemResponseDTO(
                 item.getUsuarioProprietario().getId(),
                 item.getUsuarioProprietario().getNome(),
                 item.getDataCriacao(),
-                item.getCategoria()
-                
+                item.getCategoria(),
+                item.getDetalhes()
         );
     }
 }

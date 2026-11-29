@@ -1,5 +1,6 @@
 package com.trokr.model;
 
+import com.trokr.exception.RegraNegocioException;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import lombok.Getter;
@@ -41,7 +42,7 @@ public class Avaliacao {
 
     public void registrarAvaliacao(Integer nota, String descricao) {
         if (this.status == StatusAvaliacao.AVALIADA) {
-            throw new IllegalStateException("Essa avaliação já foi feita");
+            throw new RegraNegocioException("AVALIACAO_JA_REALIZADA", "Essa avaliação já foi feita");
         }
         this.nota = nota;
         this.descricao = descricao;

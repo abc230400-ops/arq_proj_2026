@@ -1,6 +1,6 @@
 package com.trokr.service;
 
-import com.trokr.exception.ResourceNotFoundException;
+import com.trokr.exception.RecursoNaoEncontradoException;
 import com.trokr.model.Item;
 import com.trokr.model.Proposta;
 import com.trokr.model.StatusProposta;
@@ -29,10 +29,11 @@ public class PropostaService {
         return propostaRepository.findAll();
     }
 
-    public Proposta buscarPorId(Long id) {
-        return propostaRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Proposta não encontrada com id " + id));
-    }
+public Proposta buscarPorId(Long id) {
+    return propostaRepository.findById(id)
+            .orElseThrow(() -> new RecursoNaoEncontradoException(
+                    "PROPOSTA_NAO_ENCONTRADA", "Proposta não encontrada com id " + id));
+}
 
     public Proposta criar(Long itemId, Long usuarioId, Long propostaAnteriorId) {
         Item item = itemService.buscarPorId(itemId);

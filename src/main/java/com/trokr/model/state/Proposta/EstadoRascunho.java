@@ -1,5 +1,6 @@
 package com.trokr.model.state.Proposta;
 
+import com.trokr.exception.TransicaoInvalidaException;
 import com.trokr.model.Proposta;
 import com.trokr.model.StatusProposta;
 
@@ -7,7 +8,7 @@ public class EstadoRascunho implements EstadoProposta {
 
     @Override
     public void irParaRascunho(Proposta proposta) {
-        throw new IllegalStateException("Proposta já está em rascunho");
+        throw new TransicaoInvalidaException("PROPOSTA_TRANSICAO_INVALIDA","Proposta já está em rascunho");
     }
 
     @Override
@@ -17,17 +18,17 @@ public class EstadoRascunho implements EstadoProposta {
 
     @Override
     public void irParaAtiva(Proposta proposta) {
-        throw new IllegalStateException("Não permitido");
+        throw new TransicaoInvalidaException("PROPOSTA_TRANSICAO_INVALIDA","Não permitido");
     }
 
     @Override
     public void irParaNegociado(Proposta proposta) {
-        throw new IllegalStateException("Não permitido");
+        throw new TransicaoInvalidaException("PROPOSTA_TRANSICAO_INVALIDA","Não permitido");
     }
 
     @Override
     public void irParaFinalizado(Proposta proposta) {
-        throw new IllegalStateException("Não permitido");
+        throw new TransicaoInvalidaException("PROPOSTA_TRANSICAO_INVALIDA","Não permitido");
     }
 
     @Override

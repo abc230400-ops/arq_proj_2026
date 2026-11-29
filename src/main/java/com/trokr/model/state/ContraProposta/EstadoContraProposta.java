@@ -1,5 +1,6 @@
 package com.trokr.model.state.ContraProposta;
 
+//import com.trokr.exception.TransicaoInvalidaException;
 import com.trokr.model.Proposta;
 import com.trokr.model.StatusProposta;
 

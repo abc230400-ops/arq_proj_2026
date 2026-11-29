@@ -1,6 +1,7 @@
 package com.trokr.model;
 
 import com.trokr.model.state.Proposta.*;
+import com.trokr.exception.TransicaoInvalidaException;
 import com.trokr.model.state.ContraProposta.*;
 
 import jakarta.persistence.*;
@@ -36,16 +37,18 @@ public class Proposta {
     private Usuario usuario;
 
     @OneToMany(mappedBy = "propostaAnterior", cascade = CascadeType.ALL) // é um array que armazena toda as
-    private List<Proposta> contrapropostas = new ArrayList<>(); // contrapropostas que foram feitas para a proposta original.
-   
-    @OneToMany(mappedBy = "proposta", cascade = CascadeType.ALL) //aqui guarda em um array o historico da proposta
-    private List<Historico> historico = new ArrayList<>();// cada vez que ela muda de estado, é criado um novo historico.
+    private List<Proposta> contrapropostas = new ArrayList<>(); // contrapropostas que foram feitas para a proposta
+                                                                // original.
+
+    @OneToMany(mappedBy = "proposta", cascade = CascadeType.ALL) // aqui guarda em um array o historico da proposta
+    private List<Historico> historico = new ArrayList<>();// cada vez que ela muda de estado, é criado um novo
+                                                          // historico.
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime dataCriacao;
 
-    @Enumerated(EnumType.STRING)//responsavel por armazenar o status da proposta no BD
+    @Enumerated(EnumType.STRING) // responsavel por armazenar o status da proposta no BD
     @Column(nullable = false)
     private StatusProposta status;
 
@@ -155,25 +158,29 @@ public class Proposta {
 
     public void irParaHomologacao() {
         if (isContraproposta())
-            throw new IllegalStateException("Contraproposta não passa por homologação");
+            throw new TransicaoInvalidaException("PROPOSTA_TRANSICAO_INVALIDA",
+                    "Contraproposta não passa por homologação");
         this.estadoAtual.irParaHomologacao(this);
     }
 
     public void irParaAtiva() {
         if (isContraproposta())
-            throw new IllegalStateException("Contraproposta não fica ativa");
+            throw new TransicaoInvalidaException("PROPOSTA_TRANSICAO_INVALIDA",
+                    "Contraproposta não passa por ativa");
         this.estadoAtual.irParaAtiva(this);
     }
 
     public void irParaEmAnalise() {
         if (!isContraproposta())
-            throw new IllegalStateException("Proposta original não passa por análise");
+            throw new TransicaoInvalidaException("PROPOSTA_TRANSICAO_INVALIDA",
+                    "Proposta original não passa por análise");
         this.estadoContra.irParaEmAnalise(this);
     }
 
     public void irParaRecusado() {
         if (!isContraproposta())
-            throw new IllegalStateException("Proposta original não pode ser recusada");
+            throw new TransicaoInvalidaException("PROPOSTA_TRANSICAO_INVALIDA",
+                    "Proposta original não pode ser recusada");
         this.estadoContra.irParaRecusado(this);
     }
 
