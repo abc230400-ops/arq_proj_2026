@@ -10,14 +10,13 @@ O sistema tem 3 partes principais:
 
 - **Usuário:** quem usa o sistema.
 - **Item:** o que o usuário anuncia. Todo item pertence a um usuário e tem uma categoria: PRODUTO, SERVICO ou EXPERIENCIA.
-- **Proposta:** o pedido de troca. Ela liga um usuário a um item de outra
-  pessoa. **Não existe proposta sem item**: uma troca precisa ser sobre alguma coisa.
+- **Proposta:** o pedido de troca. Ela liga um usuário ao **item que ele oferece**.
+  **Não existe proposta sem item**: uma troca precisa ser sobre alguma coisa.
 
 ### O caminho de uma troca
 
 1. Alguém cria uma **proposta** em cima de um item anunciado.
-2. Outra pessoa pode responder com uma **contraproposta**, ligada à proposta
-   original.
+2. Outra pessoa responde com uma **contraproposta**, oferecendo o **item dela**, ligada à proposta original.
 3. Quando a contraproposta é **finalizada**, a proposta original é finalizada
    junto. Por isso a troca só termina quando entra uma segunda pessoa.
 4. Ao finalizar, acontecem 4 coisas:
@@ -79,6 +78,31 @@ Para parar e apagar os dados do banco:
 ```bash
 docker compose down -v
 ```
+
+## Como rodar o roteiro de testes
+
+1. Começar com banco limpo: `docker compose down -v` e depois `docker compose up --build -d`.
+2. Abrir o Swagger: http://localhost:8090/swagger-ui.html e executar os casos.
+3. As corridas de concorrência rodam pelo PowerShell (ver "Como demonstrar a concorrência").
+4. Para a notificação, usar `/demo/notificacao/fora-do-ar` e `/no-ar`.
+
+
+## Diferenças em relação ao roteiro de testes
+
+O roteiro serviu de base, e o meu projeto tem algumas diferenças:
+
+- **Rotas da proposta:** as transições são `PATCH /propostas/{id}/homologacao`,
+  `/ativa`, `/negociado`, `/finalizado`, etc. A contraproposta é criada em
+  `POST /propostas` com o `propostaAnteriorId`.
+- **Campos:** o usuário tem `cidade` (obrigatória) e o item usa `nome` e `tipo`.
+- **Estados:** `NEGOCIADO` e `FINALIZADO` na proposta; `FINALIZADO_CONTRA` na contraproposta.
+- **Cascata:** as contrapropostas perdedoras viram `RECUSADO`.
+- **Créditos:** PRODUTO 10, EXPERIENCIA 15, SERVICO 20.
+- **Código de erro:** `PROPOSTA_EM_CONFLITO` (no roteiro, `PROPOSTA_ALTERADA_CONCORRENTEMENTE`).
+- **Log de falha de notificação:** `NOTIFICACAO_FALHA` (no roteiro, `ERRO_SISTEMA`).
+- **Sem validação** de dono do item nem de contraproposta na própria proposta.
+- **Avaliações:** criadas como PENDENTE ao concluir a troca, sem endpoints.
+- **404 e 405** do Spring não trazem o campo `codigo`.
 
 ## Padrões de projeto usados
 
@@ -189,6 +213,8 @@ com o campo `codigo`.
 - O 404 e o 405 gerados pelo próprio Spring não trazem o campo `codigo`.
 - O disjuntor é um só para todo o sistema e fica na memória (volta fechado
   quando a aplicação reinicia).
+- O sistema não confere se o item pertence a quem cria a proposta, nem se quem responde é uma pessoa diferente de quem criou.
+- As avaliações são criadas como PENDENTE ao concluir a troca, mas ainda não há endpoints para consultá-las ou registrá-las.
 
 ## Documentação
 
