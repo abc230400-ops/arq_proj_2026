@@ -8,6 +8,8 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
@@ -51,6 +53,11 @@ public class Proposta {
     @Enumerated(EnumType.STRING) // responsavel por armazenar o status da proposta no BD
     @Column(nullable = false)
     private StatusProposta status;
+
+    @Version
+    @Setter(AccessLevel.NONE)
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private Long versao;
 
     @Transient
     private EstadoProposta estadoAtual;

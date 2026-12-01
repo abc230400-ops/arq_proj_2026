@@ -12,12 +12,17 @@ import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.trokr.event.TrocaConcluidaEvent;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
+
 public class PropostaService {
 
     private final PropostaRepository propostaRepository;
@@ -25,15 +30,18 @@ public class PropostaService {
     private final UsuarioService usuarioService;
     private final ApplicationEventPublisher eventPublisher;
 
+    @Value("${trokr.demo.atraso-ms:0}")
+    private long atrasoDemo;
+
     public List<Proposta> listarTodas() {
         return propostaRepository.findAll();
     }
 
-public Proposta buscarPorId(Long id) {
-    return propostaRepository.findById(id)
-            .orElseThrow(() -> new RecursoNaoEncontradoException(
-                    "PROPOSTA_NAO_ENCONTRADA", "Proposta não encontrada com id " + id));
-}
+    public Proposta buscarPorId(Long id) {
+        return propostaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "PROPOSTA_NAO_ENCONTRADA", "Proposta não encontrada com id " + id));
+    }
 
     public Proposta criar(Long itemId, Long usuarioId, Long propostaAnteriorId) {
         Item item = itemService.buscarPorId(itemId);
@@ -106,6 +114,7 @@ public Proposta buscarPorId(Long id) {
     public Proposta irParaFinalizado(Long id) {
         Proposta proposta = buscarPorId(id);
         proposta.irParaFinalizado();
+        atrasoDeDemonstracao(); // Simula atraso de demonstração, se configurado
         if (proposta.isContraproposta()) {
             Proposta original = proposta.getPropostaAnterior();
             original.irParaFinalizado();
@@ -140,4 +149,15 @@ public Proposta buscarPorId(Long id) {
             }
         }
     }
+
+    private void atrasoDeDemonstracao() {
+        if (atrasoDemo > 0) {
+            try {
+                Thread.sleep(atrasoDemo);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
 }

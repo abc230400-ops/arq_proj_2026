@@ -34,3 +34,25 @@ management:
         # Expor só o necessário nesta fase: health (usado como /health do
         # enunciado) e info. Nada de segurança/autenticação em cima disso ainda.
         include: health,info
+        
+trokr:
+  demo:
+    atraso-ms: 0
+    endpoints: true         
+  notificacao:
+    taxa-falha: 0.0         
+    latencia-ms: 150
+    max-tentativas: 3
+    espera-inicial-ms: 200
+    limite-falhas: 5
+    tempo-aberto: 30s
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method
+    try-it-out-enabled: true
+    display-request-duration: true

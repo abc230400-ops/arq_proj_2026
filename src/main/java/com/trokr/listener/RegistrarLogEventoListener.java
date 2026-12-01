@@ -3,12 +3,12 @@ package com.trokr.listener;
 import com.trokr.event.TrocaConcluidaEvent;
 import com.trokr.model.LogEvento;
 import com.trokr.service.LogEventoService;
-
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -17,7 +17,7 @@ public class RegistrarLogEventoListener {
 
     private final LogEventoService logEventoService;
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void aoConcluirTroca(TrocaConcluidaEvent event) {
         // dados soltos da troca (o Mongo aceita qualquer formato)
         Map<String, Object> payload = new HashMap<>();

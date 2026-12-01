@@ -1,9 +1,8 @@
 package com.trokr.listener;
 
 import com.trokr.event.TrocaConcluidaEvent;
-import com.trokr.model.Item;
+import com.trokr.exception.RecursoNaoEncontradoException;
 import com.trokr.model.Proposta;
-import com.trokr.model.Usuario;
 import com.trokr.repository.PropostaRepository;
 import com.trokr.repository.UsuarioRepository;
 import com.trokr.service.CalculadoraCreditoService;
@@ -25,16 +24,18 @@ public class AtribuirCreditosListener {
         Proposta original = contraproposta.getPropostaAnterior();
 
         // cada um ganha pelo item que ofereceu
-        Item itemInteressado = contraproposta.getItem();
-        Item itemDono = original.getItem();
+        int creditoInteressado = calculadora.calcular(contraproposta.getItem());
+        int creditoDono = calculadora.calcular(original.getItem());
 
-        Usuario interessado = usuarioRepository.findById(event.usuarioInteressadoId()).orElseThrow();
-        Usuario dono = usuarioRepository.findById(event.usuarioDonoId()).orElseThrow();
+        creditar(event.usuarioInteressadoId(), creditoInteressado);
+        creditar(event.usuarioDonoId(), creditoDono);
+    }
 
-        interessado.adicionarCreditos(calculadora.calcular(itemInteressado));
-        dono.adicionarCreditos(calculadora.calcular(itemDono));
-
-        usuarioRepository.save(interessado);
-        usuarioRepository.save(dono);
+    private void creditar(Long usuarioId, int valor) {
+        int linhas = usuarioRepository.adicionarCreditos(usuarioId, valor);
+        if (linhas != 1) {
+            throw new RecursoNaoEncontradoException("USUARIO_NAO_ENCONTRADO",
+                    "Usuário não encontrado com id " + usuarioId);
+        }
     }
 }

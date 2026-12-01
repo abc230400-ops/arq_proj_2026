@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -62,6 +63,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "ERRO_INTERNO", "Ocorreu um erro inesperado", req);
         pd.setProperty("ocorrencia", ocorrencia);
         return pd;
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ProblemDetail conflitoConcorrencia(ObjectOptimisticLockingFailureException ex,
+            HttpServletRequest req) {
+        log.warn("Conflito de concorrência em {}: {}", req.getRequestURI(), ex.getMessage());
+        return problema(HttpStatus.CONFLICT, "Conflito de concorrência",
+                "PROPOSTA_EM_CONFLITO",
+                "A proposta foi alterada por outra requisição. Recarregue e tente novamente.", req);
     }
 
     @Override

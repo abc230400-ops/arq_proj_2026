@@ -26,9 +26,8 @@ public class FabricaItemServico implements FabricaDeItem {
             throw new RegraNegocioException("ITEM_CAMPO_INCOMPATIVEL", "pesoGramas não é compatível com SERVICO");
         }
         if (dados.duracaoMinutos() == null) {
-            throw new RegraNegocioException("ITEM_CAMPO_INCOMPLETOS", "SERVICO exige duracaoMinutos");
+          throw new RegraNegocioException("ITEM_DADOS_INCOMPLETOS", "SERVICO exige duracaoMinutos");
         }
-        
         return ItemServico.builder()
                 .nome(dados.nome())
                 .tipo(dados.tipo())

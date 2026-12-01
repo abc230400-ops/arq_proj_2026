@@ -1,6 +1,8 @@
 package com.trokr.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
@@ -22,4 +24,15 @@ public class LogEventoService {
     public List<LogEvento> listar() {
         return registro.buscarTodos();
     }
+
+    public void registrarEvento(String tipo, String nivel, String origem, Map<String, Object> payload) {
+        registrar(LogEvento.builder()
+                .tipo(tipo)
+                .nivel(nivel)
+                .origem(origem)
+                .payload(payload)
+                .timestamp(LocalDateTime.now())
+                .build());
+    }
+
 }

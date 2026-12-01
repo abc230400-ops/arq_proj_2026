@@ -1,241 +1,197 @@
 # Trokr
 
-Plataforma de trocas colaborativas: usuários cadastram itens ou habilidades
-que oferecem e propõem trocas entre si, sem dinheiro envolvido.
+O Trokr é um sistema de trocas **sem dinheiro**. As pessoas anunciam itens
+(produtos, serviços ou experiências) e outras pessoas fazem propostas para
+trocar por eles. Quando a troca termina, as duas ganham créditos.
 
-> **"Trokr" é um nome de trabalho.** A turma vai batizar o projeto na Aula 1.
-> O nome só aparece em lugares fáceis de trocar depois (pacote Java, nome do
-> projeto Maven, nomes de containers/banco no Docker) — não está espalhado
-> pela lógica de negócio.
+## Como o sistema funciona
 
-> **Este repositório cobre apenas as Aulas 1 a 3.** Ele é intencionalmente
-> simples: setup do projeto, arquitetura em camadas básica e CRUD de duas
-> entidades. Padrões de projeto, tratamento de erros robusto, autenticação,
-> eventos, créditos/reputação, MongoDB etc. ainda **não existem de propósito**
-> — vão aparecer aula a aula ao longo do semestre, cada um resolvendo um
-> problema que a turma vai sentir primeiro no código como está hoje.
+O sistema tem 3 partes principais:
 
-## Stack e decisões da Aula 1
+- **Usuário:** quem usa o sistema.
+- **Item:** o que o usuário anuncia. Todo item pertence a um usuário e tem uma categoria: PRODUTO, SERVICO ou EXPERIENCIA.
+- **Proposta:** o pedido de troca. Ela liga um usuário a um item de outra
+  pessoa. **Não existe proposta sem item**: uma troca precisa ser sobre alguma coisa.
 
-- **Java 21** + **Spring Boot 4.1.0**
-- **Maven** (com Maven Wrapper, `mvnw`/`mvnw.cmd`) em vez de Gradle — escolhido
-  por ter XML mais verboso porém mais fácil de ler linha a linha numa aula
-  expositiva do que o DSL Groovy/Kotlin do Gradle, e por ser o build tool que
-  a maioria dos tutoriais e da documentação oficial do Spring usa como
-  exemplo padrão.
-- **Spring Web, Spring Data JPA, PostgreSQL Driver, Spring Boot Actuator**
-- **Bean Validation** (`spring-boot-starter-validation`) para validar os DTOs
-  de entrada
-- **Lombok** (opcional): usado só para reduzir boilerplate de getters/setters/
-  construtores nas entidades (`@Getter`, `@Setter`, `@NoArgsConstructor`,
-  `@AllArgsConstructor`). Não é foco da disciplina — se preferir, pode remover
-  a dependência e escrever os métodos manualmente sem mudar nada da
-  arquitetura.
-- **PostgreSQL** via Docker Compose
+### O caminho de uma troca
 
-## Como subir o ambiente
+1. Alguém cria uma **proposta** em cima de um item anunciado.
+2. Outra pessoa pode responder com uma **contraproposta**, ligada à proposta
+   original.
+3. Quando a contraproposta é **finalizada**, a proposta original é finalizada
+   junto. Por isso a troca só termina quando entra uma segunda pessoa.
+4. Ao finalizar, acontecem 4 coisas:
+   - os dois usuários ganham **créditos**;
+   - as outras contrapropostas da mesma proposta viram **RECUSADO**;
+   - o sistema grava no log o evento **TROCA_CONCLUIDA**;
+   - os dois usuários são **notificados**.
 
-Pré-requisito: Docker e Docker Compose instalados. Não é necessário ter Java
-ou Maven instalados na máquina — tudo é compilado dentro do container.
+### Estados
+
+Tanto a proposta quanto a contraproposta têm 6 estados.
+
+- **Proposta:** RASCUNHO, HOMOLOGACAO, ATIVA, NEGOCIADO, FINALIZADO, CANCELADO.
+- **Contraproposta:** RASCUNHO_CONTRA, EM_ANALISE, NEGOCIADO_CONTRA,
+  FINALIZADO_CONTRA, RECUSADO, CANCELADO_CONTRA.
+
+Cada estado decide sozinho quais ações aceita. Se a ação não é permitida
+naquele estado, a API devolve erro 409.
+
+### Créditos
+
+Cada categoria de item dá uma quantidade de créditos na finalização:
+
+| Categoria   | Créditos |
+|-------------|----------|
+| PRODUTO     | 10       |
+| EXPERIENCIA | 15       |
+| SERVICO     | 20       |
+
+## Tecnologias
+
+- Java 21 e Spring Boot 4.1
+- JPA/Hibernate e Lombok
+- PostgreSQL (dados do negócio) e MongoDB (log de eventos)
+- Docker Compose
+- Swagger/OpenAPI (springdoc)
+
+## Como rodar
+
+Precisa só do Docker e do Docker Compose.
 
 ```bash
-docker compose up
+docker compose up --build
 ```
 
-Isso sobe dois containers:
+Isso sobe 3 containers: o PostgreSQL, o MongoDB e a aplicação.
 
-- `trokr-db`: PostgreSQL 16, com um volume nomeado para persistir os dados
-  entre reinicializações
-- `trokr-app`: a aplicação Spring Boot, compilada a partir do código-fonte
-  via Dockerfile multi-stage, na porta `8080`
+- Aplicação: http://localhost:8090
+- Swagger (documentação e testes): http://localhost:8090/swagger-ui.html
 
-Para derrubar o ambiente:
+Para parar:
 
 ```bash
 docker compose down
 ```
 
-Para derrubar o ambiente **e apagar os dados do banco**:
+Para parar e apagar os dados do banco:
 
 ```bash
 docker compose down -v
 ```
 
-### Rodando sem Docker (opcional)
+## Padrões de projeto usados
 
-Se preferir rodar a aplicação localmente e só o banco no Docker:
+- **State:** cada estado da proposta e da contraproposta é uma classe que decide quais ações aceita (`model/state`).
+- **Strategy:** cada categoria de item tem sua própria regra de crédito(`strategy`).
+- **Factory + Builder:** uma fábrica por categoria cria o item e valida os
+  campos de cada uma (`factory`).
+- **Hexagonal (porta e adaptador):** o sistema usa uma porta
+  (`NotificacaoPort`) para enviar notificações, e não conhece o serviço real
+  (`notificacao`).
+- **Decorator:** o retry e o disjuntor são camadas que "embrulham" o envio da
+  notificação, sem mudar o adaptador.
 
-```bash
-docker compose up db -d
-./mvnw spring-boot:run
+## Concorrência
+
+Quando duas pessoas mexem ao mesmo tempo, podem acontecer 3 problemas. Cada um tem uma solução:
+
+| Problema | Solução |
+|----------|---------|
+| Duas pessoas finalizam a **mesma proposta** ao mesmo tempo | `@Version` (lock otimista) na Proposta. Quem chegar primeiro finaliza, e o outro recebe **409 `PROPOSTA_EM_CONFLITO`** |
+| Duas trocas diferentes dão créditos ao **mesmo usuário** e uma soma se perde | **UPDATE atômico** no saldo (`saldo = saldo + valor` feito direto no banco) |
+| O log e a notificação saem mesmo quando a troca **falha e é desfeita** | Listeners com `@TransactionalEventListener(AFTER_COMMIT)`: só rodam depois que a troca foi salva de verdade |
+
+### Como demonstrar a concorrência
+
+**1. Ligar o atraso de demonstração.** No `application.yml`, coloca um atraso
+dentro da finalização e reinicia a aplicação:
+
+```yaml
+trokr:
+  demo:
+    atraso-ms: 3000
 ```
 
-Nesse caso, as variáveis de ambiente de conexão com o banco (`DB_HOST`,
-`DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`) já têm valores padrão em
-`application.yml` compatíveis com o `docker-compose.yml` rodando em
-`localhost`.
+**2. Deixar uma contraproposta em `NEGOCIADO_CONTRA`** e anotar o id dela.
 
-## Estrutura de pastas
+**3. Rodar o script no PowerShell** (trocando o `$id` pelo id da contraproposta):
 
-O projeto segue uma arquitetura em camadas simples — cada pacote tem uma
-responsabilidade e conversa só com o pacote "abaixo" dele:
+```powershell
+$id = 12   # <- troque pelo id da contraproposta em NEGOCIADO_CONTRA
+$url = "http://localhost:8090/propostas/$id/finalizado"
 
-```
-src/main/java/com/trokr/
-├── controller/   # Recebe requisições HTTP, valida entrada, devolve DTOs
-├── service/      # Regras de negócio e orquestração das operações
-├── repository/   # Acesso a dados via Spring Data JPA (sem lógica própria)
-├── model/        # Entidades JPA (representam as tabelas do banco)
-├── dto/          # Objetos de entrada/saída da API (não expõem as entidades)
-└── exception/    # Exceções da aplicação e tratamento delas
-```
-
-O fluxo de uma requisição é sempre:
-`Controller → Service → Repository → Banco de dados`, e a resposta volta
-pelo mesmo caminho, sendo convertida de entidade para DTO no Controller.
-
-Decisões desta fase que valem explicar:
-
-- **Sem interfaces para os Services** (`UsuarioService`, `ItemService` são
-  classes concretas): como só existe uma implementação de cada, uma
-  interface por cima só adicionaria indireção sem benefício real agora.
-- **Repositories são só `extends JpaRepository`**, sem nenhuma abstração
-  genérica por cima — o Spring Data JPA já resolve isso.
-- **DTOs são `record`s do Java**, convertidos manualmente de/para entidade
-  (métodos `fromEntity` nos DTOs de resposta). Sem MapStruct ou biblioteca
-  de mapeamento.
-- **`Item` é uma entidade genérica** — ainda não existe distinção entre
-  produto físico, serviço ou aula, e não existe conceito de "Proposta de
-  Troca" ligando dois itens. Isso é conteúdo de aulas futuras.
-- **Relação `Item → Usuario` é unidirecional**: o item conhece seu dono, mas
-  `Usuario` não guarda uma lista de itens. Evita decisões de cascade/fetch
-  type que ainda não fazem sentido discutir nesta fase.
-- **Tratamento de erro é só um `@ExceptionHandler` genérico** para "não
-  encontrado", devolvendo 404. Erros de validação (`@Valid`) já viram 400
-  automaticamente pelo Spring, sem código extra. Um tratamento de erros
-  robusto e padronizado é conteúdo de uma aula futura.
-- **`ddl-auto: update`** no Hibernate cria/ajusta as tabelas automaticamente
-  a partir das entidades — é uma simplificação temporária para o início do
-  curso, documentada como tal no `application.yml`. Será substituído por
-  migrations versionadas (Flyway/Liquibase) quando controle de schema passar
-  a importar.
-
-## Endpoints disponíveis
-
-Base URL local: `http://localhost:8080`
-
-### Hello World
-
-Endpoint mais simples possível, sem tocar em banco de dados — bom primeiro
-teste no Postman/Insomnia para confirmar que a aplicação está no ar.
-
-```
-GET /hello
-```
-
-```
-Hello, Trokr!
-```
-
-### Health check
-
-```
-GET /actuator/health
-```
-
-```json
-{ "status": "UP" }
-```
-
-### Usuarios
-
-| Método | Rota             | Descrição               |
-|--------|------------------|--------------------------|
-| GET    | `/usuarios`      | Lista todos os usuários |
-| GET    | `/usuarios/{id}` | Busca um usuário por id |
-| POST   | `/usuarios`      | Cria um usuário         |
-| PUT    | `/usuarios/{id}` | Atualiza um usuário     |
-| DELETE | `/usuarios/{id}` | Remove um usuário       |
-
-**Request — `POST /usuarios`**
-
-```json
-{
-  "nome": "Maria Silva",
-  "email": "maria@example.com"
+# dispara 2 requisições ao mesmo tempo
+$jobs = 1..2 | ForEach-Object {
+    Start-Job -ArgumentList $url -ScriptBlock {
+        param($u)
+        try {
+            $r = Invoke-WebRequest -Uri $u -Method Patch -UseBasicParsing
+            "Status: $($r.StatusCode)"
+        } catch {
+            "Status: $($_.Exception.Response.StatusCode.value__)"
+        }
+    }
 }
+
+$jobs | Wait-Job | Receive-Job
+$jobs | Remove-Job
 ```
 
-**Response — `201 Created`**
+**4. Resultado esperado:** uma resposta `Status: 200` e outra `Status: 409`
+(`PROPOSTA_EM_CONFLITO`). Quem chegou primeiro finaliza, e a outra perde a
+corrida. Os créditos são dados uma vez só e o log `TROCA_CONCLUIDA` aparece uma
+vez só.
 
-```json
-{
-  "id": 1,
-  "nome": "Maria Silva",
-  "email": "maria@example.com",
-  "dataCriacao": "2026-08-02T21:18:54.056766"
-}
+**5. Depois do teste**, volta o `atraso-ms` para `0`.
+
+## Tolerância a falhas na notificação
+
+A notificação é um serviço externo (aqui, simulado) que pode cair. A troca não pode falhar nem ficar lenta por causa de um aviso. Por isso:
+
+- **Retry:** se o envio falha, tenta de novo algumas vezes, esperando um pouco mais a cada tentativa.
+- **Disjuntor:** se falhar muitas vezes seguidas, o disjuntor **abre** e para de tentar por um tempo. Depois deixa passar uma tentativa de teste. Se der certo,
+  **fecha** e volta ao normal.
+- A ordem é: retry por fora, disjuntor no meio e o adaptador no centro.
+- Quando não dá para notificar, a troca continua concluída e o sistema registra no log **NOTIFICACAO_PENDENTE** ou **NOTIFICACAO_FALHA**.
+
+### Como demonstrar
+
+```
+PATCH /demo/notificacao/fora-do-ar    (derruba o serviço simulado)
+PATCH /demo/notificacao/no-ar         (volta ao normal)
 ```
 
-### Itens
+Com o serviço fora do ar, finalize uma troca: ela termina normalmente e o log
+(`GET /logs`) mostra o evento da falha de notificação.
 
-| Método | Rota          | Descrição            |
-|--------|---------------|------------------------|
-| GET    | `/itens`      | Lista todos os itens |
-| GET    | `/itens/{id}` | Busca um item por id |
-| POST   | `/itens`      | Cria um item          |
-| PUT    | `/itens/{id}` | Atualiza um item      |
-| DELETE | `/itens/{id}` | Remove um item        |
+## Erros da API
 
-**Request — `POST /itens`**
+Todos os erros usam o formato **ProblemDetail** (`application/problem+json`),
+com o campo `codigo`.
 
-```json
-{
-  "titulo": "Aula de violão",
-  "descricao": "Aula básica de 1 hora, para iniciantes",
-  "usuarioId": 1
-}
-```
+| Status | Código | Quando acontece |
+|--------|--------|-----------------|
+| 400 | `VALIDACAO`, `REQUISICAO_INVALIDA` | Dados inválidos ou JSON mal formado |
+| 404 | `USUARIO_NAO_ENCONTRADO`, `ITEM_NAO_ENCONTRADO`, `PROPOSTA_NAO_ENCONTRADA` | O id não existe |
+| 405 | `METODO_NAO_SUPORTADO` | Método HTTP errado para a rota |
+| 409 | `PROPOSTA_TRANSICAO_INVALIDA` | Ação não permitida no estado atual |
+| 409 | `PROPOSTA_EM_CONFLITO` | Duas finalizações ao mesmo tempo |
+| 422 | `ITEM_DADOS_INCOMPLETOS`, `ITEM_CAMPO_INCOMPATIVEL`, `ITEM_CATEGORIA_IMUTAVEL`, `AVALIACAO_JA_REALIZADA` | Regra de negócio não respeitada |
+| 500 | `ERRO_INTERNO` | Erro inesperado |
 
-**Response — `201 Created`**
+## Limitações conhecidas
 
-```json
-{
-  "id": 1,
-  "titulo": "Aula de violão",
-  "descricao": "Aula básica de 1 hora, para iniciantes",
-  "usuarioId": 1,
-  "usuarioNome": "Maria Silva",
-  "dataCriacao": "2026-08-02T21:19:06.836283"
-}
-```
+- Cadastrar um usuário com **e-mail repetido** devolve 500, e o ideal seria 409.
+- A proposta original **pode ser finalizada direto**, e nesse caso não gera
+  créditos nem log. O caminho esperado é a contraproposta finalizar a original.
+- As notificações pendentes ficam registradas no log, mas **não são reenviadas**.
+- O 404 e o 405 gerados pelo próprio Spring não trazem o campo `codigo`.
+- O disjuntor é um só para todo o sistema e fica na memória (volta fechado
+  quando a aplicação reinicia).
 
-**Erros comuns**
+## Documentação
 
-- `400 Bad Request`: dados de entrada inválidos (ex.: `email` fora do
-  formato, campo obrigatório em branco)
-- `404 Not Found`: id de `usuario`/`item` inexistente, incluindo quando
-  `usuarioId` informado ao criar/atualizar um item não existe
-
-```json
-{ "erro": "Usuario não encontrado com id 999" }
-```
-
-## Testando a API
-
-O arquivo `COLLECTION_INSOMNIA.json` na raiz do projeto tem as requisições
-de exemplo acima prontas para importar no Insomnia (ou no Postman, que
-também importa esse formato). Ele já vem com uma variável de ambiente
-`base_url` apontando para `http://localhost:8080`.
-
-## Testes automatizados
-
-Nesta fase, só existe um teste de contexto do Spring Boot (confirma que a
-aplicação sobe sem erros de configuração). Como ainda não configuramos um
-banco em memória para os testes (fora de escopo por enquanto), o Postgres
-precisa estar no ar para o contexto carregar:
-
-```bash
-docker compose up db -d
-./mvnw test
-```
+- **Swagger:** http://localhost:8090/swagger-ui.html
+- **Decisões de arquitetura (ADRs):** pasta [`docs/adr`](docs/adr)
+- **Diagrama de classes:** na Wiki do GitHub
